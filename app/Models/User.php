@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'preferred_language', 'password', 'plan_id', 'is_active', 'avatar_url'])]
@@ -27,7 +28,18 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         }
 
         if ($panel->getId() === 'member') {
-            return $this->hasAnyRole(['subscribed', 'super_admin', 'admin']);
+            if ($this->hasAnyRole(['subscribed', 'super_admin', 'admin'])) {
+                return true;
+            }
+
+            if ($this->roles()->count() === 0) {
+                $role = Role::firstOrCreate(['name' => 'subscribed', 'guard_name' => 'web']);
+                $this->assignRole($role);
+
+                return true;
+            }
+
+            return false;
         }
 
         return false;

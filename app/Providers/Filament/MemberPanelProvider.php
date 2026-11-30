@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Member\Pages\MemberDashboard;
 use App\Filament\Pages\Auth\MemberLogin;
 use App\Filament\Pages\Auth\MemberRegister;
 use App\Filament\Pages\SessionsCalendar;
@@ -18,7 +19,6 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\MenuItem;
-use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -40,7 +40,6 @@ class MemberPanelProvider extends PanelProvider
             ->path('member')
             ->login(MemberLogin::class)
             ->registration(MemberRegister::class)
-            ->navigation(fn (): bool => ! auth()->check() || ! auth()->user()->hasRole('subscribed') || auth()->user()->hasAnyRole(['super_admin', 'admin']) || (bool) auth()->user()->is_active)
             ->brandLogo(asset('logo.svg'))
             ->brandLogoHeight('3rem')
             ->favicon(asset('favicon.png'))
@@ -55,7 +54,7 @@ class MemberPanelProvider extends PanelProvider
                 BookingResource::class,
             ])
             ->pages([
-                Pages\Dashboard::class,
+                MemberDashboard::class,
                 SessionsCalendar::class,
             ])
             ->navigationGroups([
@@ -83,7 +82,8 @@ class MemberPanelProvider extends PanelProvider
             ->userMenuItems([
                 'account' => MenuItem::make()
                     ->label('My profile')
-                    ->url(fn (): string => MyProfilePage::getUrl()),
+                    ->url(fn (): string => MyProfilePage::getUrl())
+                    ->visible(fn (): bool => (bool) auth()->user()?->is_active || (bool) auth()->user()?->hasAnyRole(['super_admin', 'admin'])),
             ])
             ->plugin(
                 BreezyCore::make()
