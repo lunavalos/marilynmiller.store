@@ -2,36 +2,44 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\HasResourcePermissions;
 use App\Filament\Resources\SessionResource;
 use App\Models\Booking;
 use App\Models\Plan;
-use App\Models\Service;
 use App\Models\Session;
 use App\Models\User;
-use Filament\Actions;
-use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Carbon;
 
 class SessionsCalendar extends Page
 {
-    use \App\Filament\Concerns\HasResourcePermissions;
+    use HasResourcePermissions;
 
     protected static ?string $navigationIcon = 'heroicon-o-calendar';
+
     protected static ?string $navigationGroup = 'Operations';
+
     protected static ?int $navigationSort = 1;
+
     protected static ?string $title = 'Sessions Calendar';
+
     protected static ?string $navigationLabel = 'Calendar';
+
     protected static ?string $slug = 'calendar';
 
     protected static string $view = 'filament.pages.sessions-calendar';
 
     public ?string $filterEventType = null;
+
     public ?int $newAttendeeUserId = null;
 
     public static function canAccess(): bool
     {
+        if (static::isInactiveSubscriber()) {
+            return false;
+        }
+
         return auth()->check();
     }
 
@@ -114,7 +122,7 @@ class SessionsCalendar extends Page
                     'is_part_of_series' => (bool) ($session->is_recurring || $session->parent_session_id),
                     'recurrence_rule_raw' => $session->recurrence_rule,
                     'recurrence_end_date_raw' => $session->recurrence_end_date?->format('Y-m-d'),
-                    'recurrence_rule' => match($session->recurrence_rule) {
+                    'recurrence_rule' => match ($session->recurrence_rule) {
                         'daily' => 'Daily (Diaria)',
                         'weekly' => 'Weekly - Every 7 days (Semanal)',
                         'biweekly' => 'Every 2 Weeks - 14 days (Cada dos semanas)',
@@ -156,34 +164,35 @@ class SessionsCalendar extends Page
             abort(403);
         }
 
-        $sessionId = !empty($data['id']) ? (int) $data['id'] : null;
+        $sessionId = ! empty($data['id']) ? (int) $data['id'] : null;
         $planIds = $data['plans'] ?? [];
 
         $startTime = Carbon::parse($data['start_time']);
 
         // Prevent creating new sessions on past days
-        if (!$sessionId && $startTime->lt(now()->startOfDay())) {
+        if (! $sessionId && $startTime->lt(now()->startOfDay())) {
             Notification::make()
                 ->danger()
                 ->title('Invalid Date')
                 ->body('Cannot schedule sessions on past days.')
                 ->send();
+
             return;
         }
 
         $sessionData = [
-            'service_id' => !empty($data['service_id']) ? (int) $data['service_id'] : null,
-            'event_type' => !empty($data['event_type']) ? $data['event_type'] : 'live_in_person',
+            'service_id' => ! empty($data['service_id']) ? (int) $data['service_id'] : null,
+            'event_type' => ! empty($data['event_type']) ? $data['event_type'] : 'live_in_person',
             'title' => trim($data['title']),
             'start_time' => $startTime,
-            'end_time' => !empty($data['end_time']) ? Carbon::parse($data['end_time']) : $startTime->copy()->addHour(),
-            'location_or_link' => !empty($data['location_or_link']) ? trim($data['location_or_link']) : null,
+            'end_time' => ! empty($data['end_time']) ? Carbon::parse($data['end_time']) : $startTime->copy()->addHour(),
+            'location_or_link' => ! empty($data['location_or_link']) ? trim($data['location_or_link']) : null,
             'max_seats' => max(1, (int) ($data['max_seats'] ?? 10)),
             'drop_in_price' => (isset($data['drop_in_price']) && filled($data['drop_in_price'])) ? (float) $data['drop_in_price'] : null,
-            'stripe_payment_link' => !empty($data['stripe_payment_link']) ? trim($data['stripe_payment_link']) : null,
+            'stripe_payment_link' => ! empty($data['stripe_payment_link']) ? trim($data['stripe_payment_link']) : null,
             'is_recurring' => (bool) ($data['is_recurring'] ?? false),
-            'recurrence_rule' => !empty($data['is_recurring']) ? ($data['recurrence_rule'] ?? 'every_4_weeks') : null,
-            'recurrence_end_date' => (!empty($data['is_recurring']) && !empty($data['recurrence_end_date'])) ? Carbon::parse($data['recurrence_end_date']) : null,
+            'recurrence_rule' => ! empty($data['is_recurring']) ? ($data['recurrence_rule'] ?? 'every_4_weeks') : null,
+            'recurrence_end_date' => (! empty($data['is_recurring']) && ! empty($data['recurrence_end_date'])) ? Carbon::parse($data['recurrence_end_date']) : null,
         ];
 
         if ($sessionId) {
@@ -205,7 +214,7 @@ class SessionsCalendar extends Page
                 ->send();
         } else {
             $session = Session::create($sessionData);
-            if (!empty($planIds)) {
+            if (! empty($planIds)) {
                 $session->plans()->sync($planIds);
             }
 
@@ -236,6 +245,7 @@ class SessionsCalendar extends Page
                 ->title('Session Has Passed')
                 ->body('Reservations are closed for sessions that have already passed.')
                 ->send();
+
             return;
         }
 
@@ -245,6 +255,7 @@ class SessionsCalendar extends Page
                 ->title('Session is Full')
                 ->body('Sorry, all spots have been reserved for this session.')
                 ->send();
+
             return;
         }
 
@@ -272,6 +283,7 @@ class SessionsCalendar extends Page
                 ->title('Session Has Passed')
                 ->body('You cannot cancel a reservation for a session that has already passed.')
                 ->send();
+
             return;
         }
 
@@ -302,6 +314,7 @@ class SessionsCalendar extends Page
                 ->title('Session is Full')
                 ->body("Cannot add attendee. Maximum capacity of {$session->max_seats} seats has been reached.")
                 ->send();
+
             return;
         }
 
@@ -433,7 +446,7 @@ class SessionsCalendar extends Page
             'plans' => Plan::where('is_active', true)->orderBy('sort_order')->get(),
             'users' => static::isSubscriber() ? collect() : User::orderBy('name')->get(),
             'initialEvents' => $this->getEvents(),
-            'isAdmin' => !static::isSubscriber(),
+            'isAdmin' => ! static::isSubscriber(),
         ];
     }
 }

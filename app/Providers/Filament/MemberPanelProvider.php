@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\MemberLogin;
 use App\Filament\Pages\Auth\MemberRegister;
 use App\Filament\Pages\SessionsCalendar;
 use App\Filament\Resources\BookingResource;
@@ -37,8 +38,9 @@ class MemberPanelProvider extends PanelProvider
         return $panel
             ->id('member')
             ->path('member')
-            ->login()
+            ->login(MemberLogin::class)
             ->registration(MemberRegister::class)
+            ->navigation(fn (): bool => ! auth()->check() || ! auth()->user()->hasRole('subscribed') || auth()->user()->hasAnyRole(['super_admin', 'admin']) || (bool) auth()->user()->is_active)
             ->brandLogo(asset('logo.svg'))
             ->brandLogoHeight('3rem')
             ->favicon(asset('favicon.png'))

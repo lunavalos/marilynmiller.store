@@ -22,12 +22,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
 {
     public function canAccessPanel(Panel $panel): bool
     {
-        if (! $this->is_active) {
-            return false;
-        }
-
         if ($panel->getId() === 'admin') {
-            return $this->hasAnyRole(['super_admin', 'admin']);
+            return (bool) $this->is_active && $this->hasAnyRole(['super_admin', 'admin']);
         }
 
         if ($panel->getId() === 'member') {

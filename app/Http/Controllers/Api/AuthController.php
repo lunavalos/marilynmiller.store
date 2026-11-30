@@ -124,19 +124,6 @@ class AuthController extends Controller
 
         $user->load('plan');
 
-        if (! $user->is_active) {
-            $plan = $user->plan ?? ($request->filled('plan_id') ? Plan::find($request->plan_id) : null);
-
-            if ($plan) {
-                return response()->json([
-                    'checkout_url' => $this->buildCheckoutUrl($plan, $user),
-                    'user' => $user,
-                ]);
-            }
-
-            return response()->json(['error' => 'Your account is not active. Please select a plan to complete your payment.'], 403);
-        }
-
         $token = $user->createToken('subscriber-token')->plainTextToken;
 
         return response()->json([

@@ -11,12 +11,17 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 class SubscriberOverviewWidget extends BaseWidget
 {
     protected static ?int $sort = 1;
-    protected int | string | array $columnSpan = 'full';
+
+    protected int|string|array $columnSpan = 'full';
 
     public static function canView(): bool
     {
         $user = auth()->user();
-        return $user && $user->hasRole('subscribed') && !$user->hasAnyRole(['super_admin', 'admin']);
+
+        return $user
+            && (bool) $user->is_active
+            && $user->hasRole('subscribed')
+            && ! $user->hasAnyRole(['super_admin', 'admin']);
     }
 
     protected function getStats(): array
@@ -56,7 +61,7 @@ class SubscriberOverviewWidget extends BaseWidget
 
         return [
             Stat::make('My Membership Plan', $user->plan?->name_en ?? 'No Plan Assigned')
-                ->description($user->is_active ? 'Active Subscription (' . ucfirst($user->plan?->billing_cycle ?? 'Member') . ')' : 'Pending Activation')
+                ->description($user->is_active ? 'Active Subscription ('.ucfirst($user->plan?->billing_cycle ?? 'Member').')' : 'Pending Activation')
                 ->descriptionIcon($user->is_active ? 'heroicon-m-check-badge' : 'heroicon-m-clock')
                 ->color($user->is_active ? 'success' : 'warning'),
 

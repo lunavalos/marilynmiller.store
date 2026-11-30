@@ -1,4 +1,103 @@
 <x-filament-widgets::widget>
+    @if(! $user->is_active)
+        @php
+            $isEs = ($user->preferred_language ?? 'en') === 'es';
+        @endphp
+        <div class="py-6">
+            <div class="max-w-5xl mx-auto space-y-8">
+                <div class="text-center space-y-2">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-primary-500/10 text-primary-600 dark:text-primary-400">
+                        {{ $isEs ? 'Únete a MillyFit' : 'Join MillyFit' }}
+                    </span>
+                    <h2 class="text-3xl font-bold tracking-tight text-gray-950 dark:text-white">
+                        {{ $isEs ? 'Elige tu plan para activar tu cuenta' : 'Choose your plan to activate your account' }}
+                    </h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 max-w-xl mx-auto">
+                        {{ $isEs
+                            ? 'Selecciona tu membresía y completa tu pago seguro en Stripe para desbloquear todos tus cursos, videos y sesiones en vivo.'
+                            : 'Select your membership and complete your secure payment via Stripe to unlock all your courses, on-demand videos, and live sessions.' }}
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+                    @foreach($availablePlans as $planItem)
+                        @php
+                            $isSelected = $user->plan_id === $planItem->id;
+                            $isFeatured = (bool) $planItem->is_featured;
+                            $planName = $isEs ? ($planItem->name_es ?: $planItem->name_en) : $planItem->name_en;
+                            $planDesc = $isEs ? ($planItem->description_es ?: $planItem->description_en) : $planItem->description_en;
+                            $cycleLabel = match ($planItem->billing_cycle) {
+                                'every_4_weeks' => $isEs ? 'cada 4 semanas' : 'every 4 weeks',
+                                'one_time' => $isEs ? 'pago único' : 'one-time',
+                                default => $planItem->billing_cycle,
+                            };
+                        @endphp
+
+                        <div @class([
+                            'relative flex flex-col justify-between rounded-2xl p-6 transition shadow-sm',
+                            'border-2 border-primary-500 bg-primary-50/30 dark:bg-primary-950/20 shadow-md' => $isFeatured || $isSelected,
+                            'border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900' => ! $isFeatured && ! $isSelected,
+                        ])>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="text-xl font-bold text-gray-950 dark:text-white">
+                                        {{ $planName }}
+                                    </h3>
+                                    @if($isSelected)
+                                        <x-filament::badge color="warning" size="sm">
+                                            {{ $isEs ? 'Tu selección' : 'Selected' }}
+                                        </x-filament::badge>
+                                    @elseif($isFeatured)
+                                        <x-filament::badge color="primary" size="sm">
+                                            {{ $isEs ? 'Más Popular' : 'Most Popular' }}
+                                        </x-filament::badge>
+                                    @endif
+                                </div>
+
+                                @if($planDesc)
+                                    <p class="text-sm text-gray-600 dark:text-gray-300">
+                                        {{ $planDesc }}
+                                    </p>
+                                @endif
+
+                                <div class="pt-2 pb-4 border-b border-gray-200/70 dark:border-white/10">
+                                    <span class="text-3xl font-extrabold text-gray-950 dark:text-white">
+                                        ${{ number_format($planItem->price, 2) }}
+                                    </span>
+                                    <span class="text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
+                                        USD @if($cycleLabel) · {{ $cycleLabel }} @endif
+                                    </span>
+                                </div>
+
+                                @if(! empty($planItem->features))
+                                    <ul class="space-y-2.5 pt-2">
+                                        @foreach($planItem->features as $feat)
+                                            <li class="flex items-start gap-2.5 text-sm text-gray-700 dark:text-gray-300">
+                                                <x-filament::icon icon="heroicon-m-check-circle" class="h-5 w-5 text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" />
+                                                <span>{{ $isEs ? ($feat['feature_es'] ?? $feat['feature_en'] ?? '') : ($feat['feature_en'] ?? '') }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </div>
+
+                            <div class="pt-6 mt-6">
+                                <x-filament::button
+                                    wire:click="selectAndPayPlan({{ $planItem->id }})"
+                                    color="primary"
+                                    size="lg"
+                                    icon="heroicon-m-credit-card"
+                                    class="w-full justify-center"
+                                >
+                                    {{ $isEs ? 'Continuar al Pago' : 'Proceed to Checkout' }}
+                                </x-filament::button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    @else
     <div class="space-y-8">
         {{-- Welcome & Plan Banner --}}
         <x-filament::section>
@@ -138,4 +237,5 @@
             @endif
         </div>
     </div>
+    @endif
 </x-filament-widgets::widget>
