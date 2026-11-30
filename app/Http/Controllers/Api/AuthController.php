@@ -30,12 +30,13 @@ class AuthController extends Controller
 
         $plan = Plan::findOrFail($request->plan_id);
         $preferredLanguage = $request->input('preferred_language', 'en');
+        $rawPassword = $this->sanitizePassword((string) $request->password);
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'preferred_language' => $preferredLanguage,
-            'password' => Hash::make($request->password),
+            'password' => Hash::make($rawPassword),
             'plan_id' => $plan->id,
             'is_active' => false,
         ]);
@@ -45,7 +46,7 @@ class AuthController extends Controller
 
         try {
             $user->notify(new WelcomeUserNotification(
-                plainPassword: $request->password,
+                plainPassword: $rawPassword,
                 panel: 'member',
                 language: $preferredLanguage,
             ));
@@ -101,6 +102,7 @@ class AuthController extends Controller
         $validator = Validator::make($request->all(), [
             'email' => 'required|email',
             'password' => 'required',
+            'plan_id' => 'nullable|exists:plans,id',
         ]);
 
         if ($validator->fails()) {
@@ -108,21 +110,63 @@ class AuthController extends Controller
         }
 
         $user = User::where('email', $request->email)->first();
+        $rawPassword = (string) $request->password;
+        $sanitizedPassword = $this->sanitizePassword($rawPassword);
 
-        if (! $user || ! Hash::check($request->password, $user->password)) {
+        if (! $user || (! Hash::check($rawPassword, $user->password) && ! Hash::check($sanitizedPassword, $user->password))) {
             return response()->json(['error' => 'Invalid credentials'], 401);
         }
 
+        if ($request->filled('plan_id') && (! $user->is_active || ! $user->plan_id)) {
+            $user->plan_id = (int) $request->plan_id;
+            $user->save();
+        }
+
+        $user->load('plan');
+
         if (! $user->is_active) {
-            return response()->json(['error' => 'Your account is not active. Please complete your payment.'], 403);
+            $plan = $user->plan ?? ($request->filled('plan_id') ? Plan::find($request->plan_id) : null);
+
+            if ($plan) {
+                return response()->json([
+                    'checkout_url' => $this->buildCheckoutUrl($plan, $user),
+                    'user' => $user,
+                ]);
+            }
+
+            return response()->json(['error' => 'Your account is not active. Please select a plan to complete your payment.'], 403);
         }
 
         $token = $user->createToken('subscriber-token')->plainTextToken;
 
         return response()->json([
             'token' => $token,
-            'user' => $user->load('plan'),
+            'portal_url' => url('/member/login'),
+            'user' => $user,
         ]);
+    }
+
+    protected function buildCheckoutUrl(Plan $plan, User $user): string
+    {
+        if (! $plan->stripe_payment_link) {
+            return url('/api/simulate-payment/'.$user->id);
+        }
+
+        $paymentLink = $plan->stripe_payment_link;
+        $separator = parse_url($paymentLink, PHP_URL_QUERY) ? '&' : '?';
+
+        return $paymentLink.$separator.'client_reference_id='.$user->id.'&prefilled_email='.urlencode($user->email);
+    }
+
+    protected function sanitizePassword(string $password): string
+    {
+        $trimmed = trim($password);
+
+        if (str_starts_with($trimmed, '(') && str_ends_with($trimmed, ')') && strlen($trimmed) > 2) {
+            return trim(substr($trimmed, 1, -1));
+        }
+
+        return $trimmed;
     }
 
     public function logout(Request $request)

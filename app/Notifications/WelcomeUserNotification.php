@@ -46,7 +46,8 @@ class WelcomeUserNotification extends Notification
                 ->line("**Correo electrónico:** {$notifiable->email}");
 
             if (filled($this->plainPassword)) {
-                $mail->line("**Contraseña:** `{$this->plainPassword}`");
+                $cleanPassword = trim((string) $this->plainPassword, " \t\n\r\0\x0B()");
+                $mail->line("**Contraseña:** {$cleanPassword}");
             }
 
             return $mail
@@ -65,7 +66,8 @@ class WelcomeUserNotification extends Notification
             ->line("**Email:** {$notifiable->email}");
 
         if (filled($this->plainPassword)) {
-            $mail->line("**Password:** `{$this->plainPassword}`");
+            $cleanPassword = trim((string) $this->plainPassword, " \t\n\r\0\x0B()");
+            $mail->line("**Password:** {$cleanPassword}");
         }
 
         return $mail

@@ -21,8 +21,9 @@ class ManageUsers extends ManageRecords
             Actions\CreateAction::make()
                 ->after(function (User $record, array $data): void {
                     try {
+                        $cleanPassword = isset($data['password']) ? trim((string) $data['password'], " \t\n\r\0\x0B()") : null;
                         $record->notify(new WelcomeUserNotification(
-                            plainPassword: $data['password'] ?? null,
+                            plainPassword: $cleanPassword,
                             panel: 'admin',
                             language: $data['preferred_language'] ?? $record->preferred_language ?? 'en',
                         ));

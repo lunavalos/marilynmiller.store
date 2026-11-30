@@ -51,7 +51,16 @@ class MemberRegister extends BaseRegister
 
     protected function beforeValidate(): void
     {
-        $this->rawPassword = is_string($this->data['password'] ?? null) ? $this->data['password'] : null;
+        if (is_string($this->data['password'] ?? null)) {
+            $cleaned = trim($this->data['password'], " \t\n\r\0\x0B()");
+            $this->data['password'] = $cleaned;
+            if (is_string($this->data['passwordConfirmation'] ?? null)) {
+                $this->data['passwordConfirmation'] = trim($this->data['passwordConfirmation'], " \t\n\r\0\x0B()");
+            }
+            $this->rawPassword = $cleaned;
+        } else {
+            $this->rawPassword = null;
+        }
     }
 
     protected function handleRegistration(array $data): Model

@@ -23,8 +23,9 @@ class CreateMember extends CreateRecord
         $this->record->assignRole('subscribed');
 
         try {
+            $cleanPassword = isset($this->data['password']) ? trim((string) $this->data['password'], " \t\n\r\0\x0B()") : null;
             $this->record->notify(new WelcomeUserNotification(
-                plainPassword: $this->data['password'] ?? null,
+                plainPassword: $cleanPassword,
                 panel: 'member',
                 language: $this->data['preferred_language'] ?? $this->record->preferred_language ?? 'en',
             ));
