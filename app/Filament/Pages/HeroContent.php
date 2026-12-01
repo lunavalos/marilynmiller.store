@@ -18,9 +18,13 @@ class HeroContent extends Page implements HasForms
     use InteractsWithForms;
 
     protected static ?string $navigationIcon = 'heroicon-o-home';
+
     protected static ?string $navigationGroup = 'Website Content';
+
     protected static ?string $title = 'Hero Section';
+
     protected static ?string $navigationLabel = 'Hero Section';
+
     protected static ?int $navigationSort = 1;
 
     protected static string $view = 'filament.pages.content-page';
@@ -54,11 +58,23 @@ class HeroContent extends Page implements HasForms
                         ->label('Eyebrow Text (ES)')
                         ->maxLength(255),
                     TextInput::make('title')
-                        ->label('Main Title (EN)')
+                        ->label('Main Title — Line 1 (EN)')
+                        ->placeholder('Fuerza.')
                         ->required()
                         ->maxLength(255),
                     TextInput::make('title_es')
-                        ->label('Main Title (ES)')
+                        ->label('Main Title — Line 1 (ES)')
+                        ->placeholder('Fuerza.')
+                        ->maxLength(255),
+                    TextInput::make('title_script')
+                        ->label('Main Title — Line 2 Script Accent (EN)')
+                        ->placeholder('Fe. Bienestar.')
+                        ->helperText('Shown on a second line in cursive script.')
+                        ->maxLength(255),
+                    TextInput::make('title_script_es')
+                        ->label('Main Title — Line 2 Script Accent (ES)')
+                        ->placeholder('Fe. Bienestar.')
+                        ->helperText('Se muestra en una segunda línea en estilo cursivo.')
                         ->maxLength(255),
                     Textarea::make('subtitle')
                         ->label('Subtitle (EN)')
@@ -77,15 +93,15 @@ class HeroContent extends Page implements HasForms
                         ->image()
                         ->directory('hero')
                         ->columnSpanFull(),
-                ])
+                ]),
             ])
             ->statePath('data');
     }
 
     public function submit(): void
     {
-        $content = ContentModel::first() ?? new ContentModel();
-        
+        $content = ContentModel::first() ?? new ContentModel;
+
         $content->hero = $this->form->getState();
         $content->save();
 

@@ -64,13 +64,23 @@ class MyStoryContent extends Page implements HasForms
                                 ->placeholder('Mi Historia')
                                 ->maxLength(255),
                             TextInput::make('title')
-                                ->label('Section Title (EN)')
-                                ->placeholder("Hi, I'm Marilyn — and I get it.")
-                                ->maxLength(500),
+                                ->label('Title — Line 1 (EN)')
+                                ->placeholder("Hi, I'm Marilyn")
+                                ->maxLength(255),
                             TextInput::make('title_es')
-                                ->label('Section Title (ES)')
-                                ->placeholder('Hola, soy Marilyn — y yo lo entiendo.')
-                                ->maxLength(500),
+                                ->label('Title — Line 1 (ES)')
+                                ->placeholder('Hola, soy Marilyn')
+                                ->maxLength(255),
+                            TextInput::make('title_accent')
+                                ->label('Title — Line 2 Script Accent (EN)')
+                                ->placeholder('— and I get it.')
+                                ->helperText('Shown on a second line in cursive teal script.')
+                                ->maxLength(255),
+                            TextInput::make('title_accent_es')
+                                ->label('Title — Line 2 Script Accent (ES)')
+                                ->placeholder('— y yo lo entiendo.')
+                                ->helperText('Se muestra en una segunda línea en estilo cursivo.')
+                                ->maxLength(255),
                             TextInput::make('badge_label')
                                 ->label('Image Badge Subtitle (EN)')
                                 ->placeholder('FOUNDER OF MILLYFIT')

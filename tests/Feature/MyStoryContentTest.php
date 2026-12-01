@@ -27,6 +27,8 @@ class MyStoryContentTest extends TestCase
                 'eyebrow_es' => 'Mi Camino',
                 'title' => "Hi, I'm Marilyn",
                 'title_es' => 'Hola, soy Marilyn',
+                'title_accent' => '— and I get it.',
+                'title_accent_es' => '— y yo lo entiendo.',
                 'badge_label' => 'FOUNDER OF MILLYFIT',
                 'badge_label_es' => 'FUNDADORA DE MILLYFIT',
                 'badge_name' => 'Marilyn Miller',
@@ -56,6 +58,8 @@ class MyStoryContentTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('about.eyebrow', 'My Journey')
             ->assertJsonPath('about.eyebrow_es', 'Mi Camino')
+            ->assertJsonPath('about.title_accent', '— and I get it.')
+            ->assertJsonPath('about.title_accent_es', '— y yo lo entiendo.')
             ->assertJsonPath('about.quote_es', 'Cita personalizada ES');
     }
 
