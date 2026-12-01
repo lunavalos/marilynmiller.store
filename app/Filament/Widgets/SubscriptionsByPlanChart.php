@@ -2,12 +2,13 @@
 
 namespace App\Filament\Widgets;
 
-use Filament\Widgets\ChartWidget;
 use App\Models\Plan;
+use Filament\Widgets\ChartWidget;
 
 class SubscriptionsByPlanChart extends ChartWidget
 {
     protected static ?string $heading = 'Subscriptions by Plan';
+
     protected static ?int $sort = 2;
 
     public static function canView(): bool
@@ -17,8 +18,8 @@ class SubscriptionsByPlanChart extends ChartWidget
 
     protected function getData(): array
     {
-        $plans = Plan::withCount(['users' => function ($query) {
-            $query->where('is_active', true);
+        $plans = Plan::withCount(['users' => function ($query): void {
+            $query->role('subscribed')->where('is_active', true);
         }])->get();
 
         $labels = [];
@@ -41,6 +42,22 @@ class SubscriptionsByPlanChart extends ChartWidget
                 ],
             ],
             'labels' => $labels,
+        ];
+    }
+
+    protected function getOptions(): array
+    {
+        return [
+            'scales' => [
+                'x' => ['display' => false],
+                'y' => ['display' => false],
+            ],
+            'plugins' => [
+                'legend' => [
+                    'display' => true,
+                    'position' => 'bottom',
+                ],
+            ],
         ];
     }
 

@@ -2,14 +2,14 @@
 
 namespace App\Filament\Widgets;
 
-use Filament\Widgets\ChartWidget;
-use App\Models\User;
 use App\Models\Booking;
-use Illuminate\Support\Carbon;
+use App\Models\User;
+use Filament\Widgets\ChartWidget;
 
 class RevenueChart extends ChartWidget
 {
     protected static ?string $heading = 'Revenue Forecast (Past & Projected)';
+
     protected static ?int $sort = 3;
 
     public static function canView(): bool
@@ -22,45 +22,53 @@ class RevenueChart extends ChartWidget
         $labels = [];
         $data = [];
 
-        // We will calculate for: 3 months ago, 2 months ago, 1 month ago, current, +1, +2, +3
+        // Calculate for: 3 months ago, 2 months ago, 1 month ago, current, +1, +2, +3
         for ($i = -3; $i <= 3; $i++) {
-            $targetDate = now()->addMonths($i);
+            $targetDate = now()->copy()->startOfMonth()->addMonths($i);
             $monthEnd = $targetDate->copy()->endOfMonth();
-            
+
             $labels[] = $targetDate->format('M Y');
 
-            // 1. Calculate MRR for that month
-            // We assume a user was paying in that month if they were created before or during that month
-            // and they are currently active. (Simplified MRR without a dedicated payments table).
             $activeUsersInMonth = User::with('plan')
+                ->role('subscribed')
                 ->whereNotNull('plan_id')
                 ->where('is_active', true)
                 ->where('created_at', '<=', $monthEnd)
                 ->get();
 
-            $mrr = 0;
+            $mrr = 0.0;
+            $oneTimePlansRevenue = 0.0;
+
             foreach ($activeUsersInMonth as $user) {
-                if ($user->plan) {
-                    if ($user->plan->billing_cycle === 'monthly') {
-                        $mrr += $user->plan->price;
-                    } elseif ($user->plan->billing_cycle === 'every_4_weeks') {
-                        $mrr += ($user->plan->price * 52) / 12;
-                    } elseif ($user->plan->billing_cycle === 'annual') {
-                        $mrr += $user->plan->price / 12;
+                if (! $user->plan) {
+                    continue;
+                }
+
+                $price = (float) $user->plan->price;
+
+                if ($user->plan->billing_cycle === 'monthly') {
+                    $mrr += $price;
+                } elseif ($user->plan->billing_cycle === 'every_4_weeks') {
+                    $mrr += ($price * 13) / 12;
+                } elseif ($user->plan->billing_cycle === 'annual') {
+                    $mrr += $price / 12;
+                } elseif ($user->plan->billing_cycle === 'one-time' && $i <= 0) {
+                    if ($user->created_at && $user->created_at->isSameMonth($targetDate)) {
+                        $oneTimePlansRevenue += $price;
                     }
                 }
             }
 
-            // 2. Calculate Drop-in Bookings for that month (only for past and current months)
-            $bookingsRevenue = 0;
+            // Calculate Drop-in Bookings for that month (only for past and current months)
+            $bookingsRevenue = 0.0;
             if ($i <= 0) {
-                $bookingsRevenue = Booking::whereIn('status', ['paid', 'attended'])
+                $bookingsRevenue = (float) Booking::whereIn('status', ['paid', 'attended'])
                     ->whereMonth('created_at', $targetDate->month)
                     ->whereYear('created_at', $targetDate->year)
                     ->sum('amount_paid');
             }
 
-            $data[] = round($mrr + $bookingsRevenue, 2);
+            $data[] = round($mrr + $oneTimePlansRevenue + $bookingsRevenue, 2);
         }
 
         return [
