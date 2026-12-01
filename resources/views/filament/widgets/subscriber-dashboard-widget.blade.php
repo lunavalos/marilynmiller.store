@@ -139,6 +139,11 @@
                             Live Events
                         </x-filament::button>
                     @endif
+                    @if(\App\Filament\Resources\BlogPostResource::canViewAny())
+                        <x-filament::button tag="a" href="{{ \App\Filament\Resources\BlogPostResource::getUrl('index') }}" color="gray" icon="heroicon-m-newspaper">
+                            Blog & Recipes
+                        </x-filament::button>
+                    @endif
                 </div>
             </div>
         </x-filament::section>
@@ -236,6 +241,72 @@
                 </x-filament::section>
             @endif
         </div>
+
+        {{-- Latest Articles & Recipes --}}
+        @if(\App\Filament\Resources\BlogPostResource::canViewAny())
+            @php
+                $isEs = ($user->preferred_language ?? 'en') === 'es';
+            @endphp
+            <x-filament::section
+                :heading="$isEs ? 'Artículos y Recetas' : 'Articles & Recipes'"
+                :description="$isEs ? 'Recetas saludables, guías de nutrición y consejos de entrenamiento de Marilyn' : 'Healthy recipes, nutrition guides, and workout tips from Marilyn'"
+                icon="heroicon-o-newspaper"
+            >
+                @if($blogPosts->isEmpty())
+                    <p class="text-sm text-gray-500 dark:text-gray-400 py-4">
+                        {{ $isEs ? 'Aún no hay artículos publicados.' : 'No articles or recipes have been published yet.' }}
+                    </p>
+                @else
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        @foreach($blogPosts as $post)
+                            @php
+                                $postTitle = $isEs ? ($post->title_es ?: $post->title_en) : $post->title_en;
+                                $postExcerpt = $isEs ? ($post->excerpt_es ?: $post->excerpt_en) : $post->excerpt_en;
+                                $catLabel = match ($post->category) {
+                                    'recipes' => $isEs ? 'Recetas' : 'Recipes',
+                                    'nutrition' => $isEs ? 'Nutrición' : 'Nutrition',
+                                    'fitness' => $isEs ? 'Ejercicio' : 'Fitness',
+                                    'wellness' => $isEs ? 'Bienestar' : 'Wellness',
+                                    default => ucfirst((string) $post->category),
+                                };
+                            @endphp
+                            <div class="flex flex-col rounded-xl border border-gray-200 dark:border-white/10 overflow-hidden bg-white dark:bg-gray-900 shadow-sm">
+                                @if($post->featured_image)
+                                    <img src="{{ asset('storage/' . $post->featured_image) }}" alt="{{ $postTitle }}" class="h-44 w-full object-cover" />
+                                @else
+                                    <div class="h-44 w-full bg-primary-500/10 flex items-center justify-center">
+                                        <x-filament::icon icon="heroicon-o-newspaper" class="h-12 w-12 text-primary-500" />
+                                    </div>
+                                @endif
+                                <div class="p-4 flex-1 flex flex-col justify-between space-y-4">
+                                    <div>
+                                        <div class="flex flex-wrap items-center gap-2 mb-2">
+                                            <x-filament::badge color="primary" size="sm">
+                                                {{ $catLabel }}
+                                            </x-filament::badge>
+                                            @if($post->visibility === 'private')
+                                                <x-filament::badge color="warning" size="sm" icon="heroicon-m-lock-closed">
+                                                    {{ $isEs ? 'Exclusivo Miembros' : 'Members Only' }}
+                                                </x-filament::badge>
+                                            @endif
+                                        </div>
+                                        <h3 class="font-bold text-base text-gray-950 dark:text-white">{{ $postTitle }}</h3>
+                                        @if($postExcerpt)
+                                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">{{ $postExcerpt }}</p>
+                                        @endif
+                                    </div>
+                                    <div class="pt-2">
+                                        <x-filament::button tag="a" href="{{ \App\Filament\Resources\BlogPostResource::getUrl('view', ['record' => $post]) }}" size="sm" icon="heroicon-m-book-open" class="w-full">
+                                            {{ $isEs ? 'Leer Artículo' : 'Read Article' }}
+                                        </x-filament::button>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </x-filament::section>
+        @endif
     </div>
     @endif
 </x-filament-widgets::widget>

@@ -6,6 +6,7 @@ use App\Filament\Member\Pages\MemberDashboard;
 use App\Filament\Pages\Auth\MemberLogin;
 use App\Filament\Pages\Auth\MemberRegister;
 use App\Filament\Pages\SessionsCalendar;
+use App\Filament\Resources\BlogPostResource;
 use App\Filament\Resources\BookingResource;
 use App\Filament\Resources\CourseResource;
 use App\Filament\Resources\LiveEventResource;
@@ -50,6 +51,7 @@ class MemberPanelProvider extends PanelProvider
                 CourseResource::class,
                 VideoResource::class,
                 LiveEventResource::class,
+                BlogPostResource::class,
                 SessionResource::class,
                 BookingResource::class,
             ])

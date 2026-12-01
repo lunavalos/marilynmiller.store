@@ -83,6 +83,7 @@ class MemberRegister extends BaseRegister
             'view_agenda_sessions',
             'view_drop_in_bookings',
             'view_plans',
+            'view_blog_posts',
         ];
 
         foreach ($subscriberPermissions as $perm) {

@@ -8,7 +8,7 @@ class Plan extends Model
 {
     protected $fillable = [
         'name_en', 'name_es', 'price', 'billing_cycle', 'description_en', 'description_es',
-        'features', 'is_active', 'is_featured', 'sort_order', 'stripe_payment_link'
+        'features', 'is_active', 'is_featured', 'sort_order', 'stripe_payment_link',
     ];
 
     protected $casts = [
@@ -41,5 +41,10 @@ class Plan extends Model
     public function liveEvents()
     {
         return $this->belongsToMany(LiveEvent::class);
+    }
+
+    public function blogPosts()
+    {
+        return $this->belongsToMany(BlogPost::class, 'blog_post_plan');
     }
 }

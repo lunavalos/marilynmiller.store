@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BlogController;
 use App\Http\Controllers\Api\StripeWebhookController;
 use App\Http\Controllers\Api\SubscriberController;
 use App\Models\Plan;
@@ -12,6 +13,9 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::get('/simulate-payment/{user}', [AuthController::class, 'simulatePayment']);
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook']);
+
+Route::get('/blog', [BlogController::class, 'index']);
+Route::get('/blog/{slug}', [BlogController::class, 'show']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', fn (Request $request) => $request->user()->load('plan'));
@@ -27,6 +31,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/sessions', [SubscriberController::class, 'sessions']);
         Route::post('/sessions/{sessionId}/book', [SubscriberController::class, 'bookSession']);
         Route::get('/bookings', [SubscriberController::class, 'myBookings']);
+        Route::get('/blog', [BlogController::class, 'subscriberIndex']);
+        Route::get('/blog/{slug}', [BlogController::class, 'subscriberShow']);
         Route::get('/profile', [SubscriberController::class, 'profile']);
         Route::patch('/profile', [SubscriberController::class, 'updateProfile']);
     });

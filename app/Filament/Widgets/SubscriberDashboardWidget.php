@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Models\BlogPost;
 use App\Models\Course;
 use App\Models\LiveEvent;
 use App\Models\Plan;
@@ -57,6 +58,7 @@ class SubscriberDashboardWidget extends Widget
                 'videos' => collect(),
                 'liveEvents' => collect(),
                 'sessions' => collect(),
+                'blogPosts' => collect(),
             ];
         }
 
@@ -107,6 +109,13 @@ class SubscriberDashboardWidget extends Widget
             ->take(4)
             ->get();
 
+        $blogPosts = BlogPost::accessibleByMember($planId)
+            ->with('author')
+            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
+            ->take(6)
+            ->get();
+
         return [
             'user' => $user,
             'plan' => $user->plan,
@@ -115,6 +124,7 @@ class SubscriberDashboardWidget extends Widget
             'videos' => $videos,
             'liveEvents' => $liveEvents,
             'sessions' => $sessions,
+            'blogPosts' => $blogPosts,
         ];
     }
 }
