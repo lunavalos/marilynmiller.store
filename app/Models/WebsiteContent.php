@@ -12,6 +12,7 @@ class WebsiteContent extends Model
         'faqs',
         'stats',
         'hero',
+        'about',
     ];
 
     protected $casts = [
@@ -20,5 +21,6 @@ class WebsiteContent extends Model
         'faqs' => 'array',
         'stats' => 'array',
         'hero' => 'array',
+        'about' => 'array',
     ];
 }

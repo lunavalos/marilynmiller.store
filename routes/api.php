@@ -1,11 +1,12 @@
 <?php
 
-use App\Models\WebsiteContent;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\StripeWebhookController;
 use App\Http\Controllers\Api\SubscriberController;
+use App\Models\Plan;
+use App\Models\WebsiteContent;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -33,35 +34,42 @@ Route::middleware('auth:sanctum')->group(function () {
 
 Route::get('/content', function () {
     $content = WebsiteContent::first();
-    $plans = \App\Models\Plan::where('is_active', true)->orderBy('sort_order')->get();
-    
-    if (!$content) {
+    $plans = Plan::where('is_active', true)->orderBy('sort_order')->get();
+
+    if (! $content) {
         return response()->json([
             'gallery' => [],
             'plans' => $plans,
             'testimonials' => [],
             'faqs' => [],
+            'stats' => [],
+            'hero' => null,
+            'about' => null,
         ]);
     }
 
     // Process image paths for full URLs
     $data = $content->toArray();
     $data['plans'] = $plans;
-    
-    if (!empty($data['gallery'])) {
-        $data['gallery'] = array_map(fn($path) => asset("storage/$path"), $data['gallery']);
+
+    if (! empty($data['gallery'])) {
+        $data['gallery'] = array_map(fn ($path) => asset("storage/$path"), $data['gallery']);
     }
 
-    if (!empty($data['testimonials'])) {
+    if (! empty($data['testimonials'])) {
         foreach ($data['testimonials'] as &$testimonial) {
-            if (!empty($testimonial['image'])) {
-                $testimonial['image'] = asset("storage/" . $testimonial['image']);
+            if (! empty($testimonial['image'])) {
+                $testimonial['image'] = asset('storage/'.$testimonial['image']);
             }
         }
     }
 
-    if (!empty($data['hero']['image'])) {
-        $data['hero']['image'] = asset("storage/" . $data['hero']['image']);
+    if (! empty($data['hero']['image'])) {
+        $data['hero']['image'] = asset('storage/'.$data['hero']['image']);
+    }
+
+    if (! empty($data['about']['image'])) {
+        $data['about']['image'] = asset('storage/'.$data['about']['image']);
     }
 
     return response()->json($data);
