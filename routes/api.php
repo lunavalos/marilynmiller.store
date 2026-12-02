@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BlogController;
 use App\Http\Controllers\Api\StripeWebhookController;
 use App\Http\Controllers\Api\SubscriberController;
+use App\Models\BeforeAfter;
 use App\Models\Plan;
 use App\Models\WebsiteContent;
 use Illuminate\Http\Request;
@@ -41,6 +42,20 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::get('/content', function () {
     $content = WebsiteContent::first();
     $plans = Plan::where('is_active', true)->orderBy('sort_order')->get();
+    $beforeAfters = BeforeAfter::where('is_active', true)
+        ->orderBy('sort_order')
+        ->orderByDesc('created_at')
+        ->get()
+        ->map(fn (BeforeAfter $item): array => [
+            'id' => $item->id,
+            'title_en' => $item->title_en,
+            'title_es' => $item->title_es,
+            'description_en' => $item->description_en,
+            'description_es' => $item->description_es,
+            'before_image' => asset('storage/'.$item->before_image),
+            'after_image' => asset('storage/'.$item->after_image),
+        ])
+        ->values();
 
     if (! $content) {
         return response()->json([
@@ -51,12 +66,14 @@ Route::get('/content', function () {
             'stats' => [],
             'hero' => null,
             'about' => null,
+            'before_afters' => $beforeAfters,
         ]);
     }
 
     // Process image paths for full URLs
     $data = $content->toArray();
     $data['plans'] = $plans;
+    $data['before_afters'] = $beforeAfters;
 
     if (! empty($data['gallery'])) {
         $data['gallery'] = array_map(fn ($path) => asset("storage/$path"), $data['gallery']);
