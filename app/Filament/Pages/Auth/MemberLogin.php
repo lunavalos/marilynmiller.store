@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Auth;
 
+use App\Http\Responses\LoginResponse as SmartLoginResponse;
 use App\Models\User;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Facades\Filament;
@@ -12,6 +13,17 @@ use Illuminate\Support\Facades\Hash;
 
 class MemberLogin extends BaseLogin
 {
+    public function mount(): void
+    {
+        if (Filament::auth()->check()) {
+            redirect()->to(SmartLoginResponse::resolveTargetUrl(Filament::auth()->user()));
+
+            return;
+        }
+
+        $this->form->fill();
+    }
+
     public function authenticate(): ?LoginResponse
     {
         try {
@@ -60,10 +72,7 @@ class MemberLogin extends BaseLogin
 
         $user = Filament::auth()->user();
 
-        if (
-            ($user instanceof FilamentUser) &&
-            (! $user->canAccessPanel(Filament::getCurrentPanel()))
-        ) {
+        if (! $this->canAccessAnyAllowedPanel($user)) {
             Filament::auth()->logout();
 
             $this->throwFailureValidationException();
@@ -72,5 +81,21 @@ class MemberLogin extends BaseLogin
         session()->regenerate();
 
         return app(LoginResponse::class);
+    }
+
+    protected function canAccessAnyAllowedPanel(mixed $user): bool
+    {
+        if (! $user instanceof FilamentUser) {
+            return true;
+        }
+
+        $adminPanel = Filament::getPanel('admin');
+        $memberPanel = Filament::getPanel('member');
+
+        if ($user instanceof User && $user->hasAnyRole(['super_admin', 'admin'])) {
+            return $user->canAccessPanel($adminPanel);
+        }
+
+        return $user->canAccessPanel($memberPanel);
     }
 }

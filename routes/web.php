@@ -1,20 +1,27 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
-use Illuminate\Support\Facades\App;
+use App\Http\Responses\LoginResponse;
 use Illuminate\Support\Facades\Route;
 
 // Workaround for PHP built-in server 403 error on paths with spaces
 Route::get('/storage/{path}', function ($path) {
-    $fullPath = storage_path('app/public/' . $path);
-    if (!file_exists($fullPath)) {
+    $fullPath = storage_path('app/public/'.$path);
+    if (! file_exists($fullPath)) {
         abort(404);
     }
+
     return response()->file($fullPath);
 })->where('path', '.*');
 
 Route::get('/', function () {
-    return redirect('/admin');
+    $user = auth()->user();
+
+    if ($user) {
+        return redirect(LoginResponse::resolveTargetUrl($user));
+    }
+
+    return redirect('/admin/login');
 });
 
 Route::get('/dashboard', function () {
