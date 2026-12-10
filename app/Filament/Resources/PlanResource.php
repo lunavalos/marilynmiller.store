@@ -2,22 +2,29 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Concerns\HasResourcePermissions;
 use App\Filament\Resources\PlanResource\Pages;
 use App\Models\Plan;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 class PlanResource extends Resource
 {
-    use \App\Filament\Concerns\HasResourcePermissions;
+    use HasResourcePermissions;
 
     protected static ?string $model = Plan::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-shopping-bag';
+
     protected static ?string $navigationGroup = 'Catalog';
+
     protected static ?int $navigationSort = 1;
 
     public static function canViewAny(): bool
@@ -27,7 +34,7 @@ class PlanResource extends Resource
         }
 
         $user = auth()->user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
         if ($user->hasRole('super_admin')) {
@@ -35,6 +42,7 @@ class PlanResource extends Resource
         }
 
         $slug = static::getPermissionSlug();
+
         return $user->can("view_any_{$slug}") || $user->can("view_{$slug}");
     }
 
@@ -47,11 +55,24 @@ class PlanResource extends Resource
                         Forms\Components\TextInput::make('name_en')
                             ->required()
                             ->maxLength(255)
-                            ->label('Name (EN)'),
+                            ->label('Name (EN)')
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function (string $operation, ?string $state, Set $set, Get $get): void {
+                                if ($operation === 'create' && blank($get('slug')) && filled($state)) {
+                                    $set('slug', Str::slug($state));
+                                }
+                            }),
                         Forms\Components\TextInput::make('name_es')
                             ->required()
                             ->maxLength(255)
                             ->label('Name (ES)'),
+                        Forms\Components\TextInput::make('slug')
+                            ->label('Landing URL Slug')
+                            ->required()
+                            ->unique(ignoreRecord: true)
+                            ->maxLength(255)
+                            ->prefix('millyfit.pro/plans/')
+                            ->helperText('Unique URL for marketing campaigns targeting this plan.'),
                         Forms\Components\TextInput::make('price')
                             ->required()
                             ->numeric()
@@ -76,12 +97,15 @@ class PlanResource extends Resource
                 Forms\Components\Section::make('Descriptions')
                     ->schema([
                         Forms\Components\Textarea::make('description_en')
-                            ->label('Description (EN)'),
+                            ->label('Description (EN)')
+                            ->rows(3),
                         Forms\Components\Textarea::make('description_es')
-                            ->label('Description (ES)'),
+                            ->label('Description (ES)')
+                            ->rows(3),
                     ])->columns(2),
 
                 Forms\Components\Section::make('Features')
+                    ->description('Highlighted as eye-catching feature cards on this plan\'s dedicated landing page.')
                     ->schema([
                         Forms\Components\Repeater::make('features')
                             ->schema([
@@ -89,7 +113,63 @@ class PlanResource extends Resource
                                 Forms\Components\TextInput::make('feature_es')->required()->label('Feature (ES)'),
                             ])
                             ->columns(2)
-                            ->defaultItems(1)
+                            ->defaultItems(1),
+                    ]),
+
+                Forms\Components\Section::make('Dedicated Landing Page')
+                    ->description('Customize the hero banner and call-to-action for this plan\'s standalone campaign URL.')
+                    ->icon('heroicon-o-megaphone')
+                    ->collapsible()
+                    ->schema([
+                        Forms\Components\TextInput::make('landing_eyebrow_en')
+                            ->label('Hero Eyebrow / Badge (EN)')
+                            ->placeholder('e.g. Most Popular Program')
+                            ->maxLength(255),
+                        Forms\Components\TextInput::make('landing_eyebrow_es')
+                            ->label('Hero Eyebrow / Etiqueta (ES)')
+                            ->placeholder('ej. Programa Más Popular')
+                            ->maxLength(255),
+                        Forms\Components\TextInput::make('landing_cta_text_en')
+                            ->label('Primary CTA Button (EN)')
+                            ->placeholder('e.g. Join Now & Start Today')
+                            ->maxLength(255),
+                        Forms\Components\TextInput::make('landing_cta_text_es')
+                            ->label('Botón Principal CTA (ES)')
+                            ->placeholder('ej. Únete Ahora y Comienza Hoy')
+                            ->maxLength(255),
+                        Forms\Components\FileUpload::make('landing_hero_image')
+                            ->label('Hero Banner Image (Optional)')
+                            ->image()
+                            ->imageEditor()
+                            ->directory('plans')
+                            ->helperText('Defaults to the main MillyFit hero image if left blank.')
+                            ->columnSpanFull(),
+                    ])->columns(2),
+
+                Forms\Components\Section::make('Plan FAQs')
+                    ->description('Frequently asked questions shown specifically on this plan\'s landing page.')
+                    ->icon('heroicon-o-question-mark-circle')
+                    ->collapsible()
+                    ->schema([
+                        Forms\Components\Repeater::make('faqs')
+                            ->schema([
+                                Forms\Components\TextInput::make('question_en')
+                                    ->required()
+                                    ->label('Question (EN)'),
+                                Forms\Components\TextInput::make('question_es')
+                                    ->label('Question (ES)'),
+                                Forms\Components\Textarea::make('answer_en')
+                                    ->required()
+                                    ->rows(3)
+                                    ->label('Answer (EN)'),
+                                Forms\Components\Textarea::make('answer_es')
+                                    ->rows(3)
+                                    ->label('Answer (ES)'),
+                            ])
+                            ->columns(2)
+                            ->collapsible()
+                            ->defaultItems(0)
+                            ->addActionLabel('Add FAQ'),
                     ]),
 
                 Forms\Components\Section::make('Status & Ordering')
@@ -120,7 +200,7 @@ class PlanResource extends Resource
                         Tables\Columns\TextColumn::make('id')
                             ->badge()
                             ->color(fn (Plan $record): string => auth()->user()?->plan_id === $record->id ? 'success' : 'gray')
-                            ->formatStateUsing(fn (Plan $record): string => auth()->user()?->plan_id === $record->id ? 'Your Current Plan ✓' : match($record->billing_cycle) {
+                            ->formatStateUsing(fn (Plan $record): string => auth()->user()?->plan_id === $record->id ? 'Your Current Plan ✓' : match ($record->billing_cycle) {
                                 'every_4_weeks' => 'Every 4 Weeks',
                                 'one-time' => 'One-Time',
                                 'monthly' => 'Monthly',
@@ -128,13 +208,13 @@ class PlanResource extends Resource
                                 default => ucfirst($record->billing_cycle),
                             }),
                         Tables\Columns\TextColumn::make('name_en')
-                            ->weight(\Filament\Support\Enums\FontWeight::Bold)
+                            ->weight(FontWeight::Bold)
                             ->size(Tables\Columns\TextColumn\TextColumnSize::Large),
                         Tables\Columns\TextColumn::make('price')
                             ->money('usd')
-                            ->weight(\Filament\Support\Enums\FontWeight::Bold)
+                            ->weight(FontWeight::Bold)
                             ->color('primary')
-                            ->suffix(fn (Plan $record): string => ' USD / ' . match($record->billing_cycle) {
+                            ->suffix(fn (Plan $record): string => ' USD / '.match ($record->billing_cycle) {
                                 'every_4_weeks' => '4 weeks',
                                 default => $record->billing_cycle,
                             }),
@@ -159,18 +239,22 @@ class PlanResource extends Resource
 
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('name_en')->searchable()->sortable(),
+                Tables\Columns\TextColumn::make('name_en')
+                    ->label('Plan')
+                    ->description(fn (Plan $record): ?string => $record->slug ? 'millyfit.pro/plans/'.$record->slug : null)
+                    ->searchable(['name_en', 'name_es', 'slug'])
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('price')->money('usd')->sortable(),
                 Tables\Columns\TextColumn::make('billing_cycle')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => match($state) {
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
                         'every_4_weeks' => 'Every 4 Weeks (28 days)',
                         'one-time' => 'One-Time',
                         'monthly' => 'Monthly',
                         'annual' => 'Annual',
                         default => ucfirst($state),
                     })
-                    ->color(fn (string $state): string => match($state) {
+                    ->color(fn (string $state): string => match ($state) {
                         'every_4_weeks' => 'info',
                         'monthly' => 'primary',
                         'annual' => 'success',
@@ -186,6 +270,12 @@ class PlanResource extends Resource
                 //
             ])
             ->actions([
+                Tables\Actions\Action::make('open_landing')
+                    ->label('Landing')
+                    ->icon('heroicon-m-arrow-top-right-on-square')
+                    ->color('info')
+                    ->url(fn (Plan $record): string => 'https://millyfit.pro/plans/'.$record->slug, shouldOpenInNewTab: true)
+                    ->visible(fn (Plan $record): bool => filled($record->slug)),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
             ])
